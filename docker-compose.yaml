@@ -1,0 +1,85 @@
+services:
+  config-server:
+    build: ./config-server
+    ports:
+      - "8888:8888"
+    networks:
+      - microservices-network
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+    volumes:
+      - ./config-repo:/config-repo
+
+  eureka-server:
+    build: ./eureka-server
+    ports:
+      - "8761:8761"
+    networks:
+      - microservices-network
+    depends_on:
+      - config-server
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+
+  banco-xyz:
+    build: ./banco_xyz
+    ports:
+      - "8080:8080"
+    networks:
+      - microservices-network
+    depends_on:
+      - eureka-server
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+
+  auth-service:
+    build: ./auth-service
+    ports:
+      - "8086:8086"
+    networks:
+      - microservices-network
+    depends_on:
+      - banco-xyz
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+
+  bff-web:
+    build: ./bff-web
+    ports:
+      - "8081:8081"
+    networks:
+      - microservices-network
+    depends_on:
+      - auth-service
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+
+  bff-mobile:
+    build: ./bff-mobile
+    ports:
+      - "8082:8082"
+    networks:
+      - microservices-network
+    depends_on:
+      - bff-web
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+
+  bff-atm:
+    build: ./bff-atm
+    ports:
+      - "8083:8083"
+    networks:
+      - microservices-network
+    depends_on:
+      - bff-mobile
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+
+networks:
+  microservices-network:
+    driver: bridge
+
+volumes:
+  config-repo:
+    driver: local

@@ -48,11 +48,7 @@ services:
       - SPRING_PROFILES_ACTIVE=docker
     volumes:
       - ./config-repo:/config-repo
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8888/actuator/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
+    restart: unless-stopped
 
   eureka-server:
     build: ./eureka-server
@@ -61,15 +57,11 @@ services:
     networks:
       - microservices-network
     depends_on:
-      config-server:
-        condition: service_healthy
+      - config-server
+    restart: on-failure
     environment:
       - SPRING_PROFILES_ACTIVE=docker
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
+
 
   banco-xyz:
     build: ./banco_xyz
@@ -78,15 +70,10 @@ services:
     networks:
       - microservices-network
     depends_on:
-      eureka-server:
-        condition: service_healthy
+      - eureka-server
     environment:
       - SPRING_PROFILES_ACTIVE=docker
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
+    restart: on-failure
 
   auth-service:
     build: ./auth-service
@@ -95,15 +82,10 @@ services:
     networks:
       - microservices-network
     depends_on:
-      banco-xyz:
-        condition: service_healthy
+      - banco-xyz
     environment:
       - SPRING_PROFILES_ACTIVE=docker
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
+    restart: on-failure
 
   bff-web:
     build: ./bff-web
@@ -112,15 +94,10 @@ services:
     networks:
       - microservices-network
     depends_on:
-      auth-service:
-        condition: service_healthy
+      - auth-service
     environment:
       - SPRING_PROFILES_ACTIVE=docker
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
+    restart: on-failure
 
   bff-mobile:
     build: ./bff-mobile
@@ -129,15 +106,10 @@ services:
     networks:
       - microservices-network
     depends_on:
-      auth-service:
-        condition: service_healthy
+      - auth-service
     environment:
       - SPRING_PROFILES_ACTIVE=docker
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
+    restart: on-failure
 
   bff-atm:
     build: ./bff-atm
@@ -146,15 +118,10 @@ services:
     networks:
       - microservices-network
     depends_on:
-      auth-service:
-        condition: service_healthy
+      - auth-service
     environment:
       - SPRING_PROFILES_ACTIVE=docker
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
+    restart: on-failure
 
 networks:
   microservices-network:

@@ -1,6 +1,6 @@
-# Arquitectura de Microservicios con OAuth 2.0
+# Arquitectura de Microservicios con OAuth 2.0 y Apache Kafka
 
-Este proyecto implementa una arquitectura de microservicios completa utilizando Spring Boot, Spring Cloud, OAuth 2.0, Docker y el patrón Backend for Frontend (BFF).
+Este proyecto implementa una arquitectura de microservicios completa y actualizada utilizando Spring Boot, Spring Cloud, OAuth 2.0, Apache Kafka, Docker y el patrón Backend for Frontend (BFF).
 
 ## 🏗️ Arquitectura General
 
@@ -14,35 +14,51 @@ Este proyecto implementa una arquitectura de microservicios completa utilizando 
          │                       │                       │
          └───────────────────────┼───────────────────────┘
                                  │
-                    ┌─────────────────┐    ┌─────────────────┐
-                    │  Config Server │    │  Eureka Server  │
-                    │  (Git-backed)  │    │  (Service       │
-                    │                │    │   Discovery)    │
-                    └─────────────────┘    └─────────────────┘
-                                 │
-                    ┌─────────────────┐
+     ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+     │  Config Server │    │  Eureka Server  │    │  Apache Kafka   │
+     │  (Git-backed)  │    │  (Service       │    │  + Zookeeper    │
+     │                │    │   Discovery)    │    │  + Kafka UI     │
+     └─────────────────┘    └─────────────────┘    └─────────────────┘
+                                 │                       │
+                    ┌─────────────────┐──────────────────┘
                     │   Banco XYZ     │
                     │  (Core Service) │
-                    │                 │
+                    │  + Kafka Events │
                     └─────────────────┘
 ```
+
+## ✨ Nuevas Características Implementadas
+
+### 🚀 Apache Kafka Integration
+- **Kafka Broker** (Puerto 9092): Mensajería asíncrona y eventos
+- **Zookeeper** (Puerto 2181): Coordinación distribuida para Kafka
+- **Kafka UI** (Puerto 8090): Interfaz web para monitoreo de Kafka
+- **Event Streaming**: Comunicación asíncrona entre servicios
+
+### 📊 Monitoreo y Observabilidad
+- Dashboard Kafka UI para visualizar topics, mensajes y consumers
+- Health checks mejorados en todos los servicios
+- Logging estructurado con diferentes niveles por ambiente
 
 ## 📋 Servicios
 
 ### 🔧 Infraestructura
 - **Config Server** (Puerto 8888): Servidor de configuración centralizado usando Git
 - **Eureka Server** (Puerto 8761): Service Discovery y Registry
+- **Zookeeper** (Puerto 2181): Coordinación distribuida para Apache Kafka
+- **Apache Kafka** (Puerto 9092): Message Broker para comunicación asíncrona
+- **Kafka UI** (Puerto 8090): Dashboard web para monitoreo de Kafka
 
 ### 🔐 Autenticación y Autorización
 - **Auth Service** (Puerto 8086): Authorization Server OAuth 2.0 con JWT
 
 ### 🎯 Backend for Frontend (BFF)
-- **BFF Web** (Puerto 8081 HTTPS): API optimizada para aplicaciones web
-- **BFF Mobile** (Puerto 8082 HTTPS): API optimizada para aplicaciones móviles
-- **BFF ATM** (Puerto 8083 HTTPS): API optimizada para cajeros automáticos
+- **BFF Web** (Puerto 8081): API optimizada para aplicaciones web
+- **BFF Mobile** (Puerto 8082): API optimizada para aplicaciones móviles  
+- **BFF ATM** (Puerto 8083): API optimizada para cajeros automáticos
 
 ### 💼 Core Business
-- **Banco XYZ** (Puerto 8080): Servicio principal con lógica de negocio bancaria
+- **Banco XYZ** (Puerto 8080): Servicio principal con lógica de negocio bancaria integrado con Kafka
 
 ## 🚀 Tecnologías Utilizadas
 
@@ -52,6 +68,10 @@ Este proyecto implementa una arquitectura de microservicios completa utilizando 
 - **Spring Security OAuth2 Authorization Server**
 - **Spring Cloud Netflix Eureka**
 - **Spring Cloud Config**
+- **Apache Kafka 7.4.0** ✨ *Nuevo*
+- **Apache Zookeeper** ✨ *Nuevo*
+- **Kafka UI** ✨ *Nuevo*
+- **Spring Kafka** ✨ *Nuevo*
 - **Docker & Docker Compose**
 - **JWT (JSON Web Tokens)**
 - **Maven**
@@ -75,8 +95,15 @@ Este proyecto implementa una arquitectura de microservicios completa utilizando 
 
 ### Prerrequisitos
 - Docker y Docker Compose
-- Git
-- Puerto 8080-8086, 8761, 8888 disponibles
+- Git  
+- Puertos disponibles:
+  - **8080-8086**: Servicios de aplicación
+  - **8761**: Eureka Server
+  - **8888**: Config Server
+  - **8090**: Kafka UI ✨ *Nuevo*
+  - **9092**: Kafka Broker ✨ *Nuevo* 
+  - **29092**: Kafka Host Access ✨ *Nuevo*
+  - **2181**: Zookeeper ✨ *Nuevo*
 
 ### Pasos de Ejecución
 
@@ -96,9 +123,28 @@ Este proyecto implementa una arquitectura de microservicios completa utilizando 
    docker-compose ps
    ```
 
-4. **Acceder al Eureka Dashboard**
-   - URL: `http://localhost:8761`
-   - Deberías ver todos los servicios registrados
+5. **Comandos útiles de Docker ✨ *Nuevo***
+   ```bash
+   # Ver logs de un servicio específico
+   docker-compose logs -f kafka
+   docker-compose logs -f banco-xyz
+   
+   # Reiniciar un servicio
+   docker-compose restart kafka
+   
+   # Verificar salud de Kafka
+   docker-compose exec kafka kafka-topics --bootstrap-server localhost:9092 --list
+   
+   # Detener todos los servicios
+   docker-compose down
+   
+   # Reconstruir y levantar servicios
+   docker-compose up --build --force-recreate
+   ```
+
+4. **Verificar servicios en dashboards**
+   - **Eureka Dashboard**: `http://localhost:8761` - Ver servicios registrados
+   - **Kafka UI**: `http://localhost:8090` ✨ *Nuevo* - Monitorear topics y mensajes
 
 ## 🧪 Testing con Postman
 
@@ -153,6 +199,22 @@ URL: https://localhost:8083/api/atm/intereses
 Authorization: Bearer Token
 ```
 
+## 🎛️ Monitoreo con Kafka UI ✨ *Nuevo*
+
+### Acceso a Kafka UI
+1. **Abrir navegador**: `http://localhost:8090`
+2. **Cluster**: Seleccionar "local"
+3. **Explorar Topics**: Ver mensajes en tiempo real
+4. **Consumers**: Monitorear grupos de consumo
+5. **Brokers**: Estado del cluster Kafka
+
+### Funcionalidades Disponibles
+- 📋 **Topics**: Crear, eliminar y configurar topics
+- 💬 **Mensajes**: Producir y consumir mensajes  
+- 👥 **Consumer Groups**: Monitorear lag y offset
+- 📊 **Métricas**: Throughput y latencia
+- ⚙️ **Configuración**: Parámetros de Kafka y Zookeeper
+
 ## 📡 Endpoints Disponibles
 
 ### Auth Service
@@ -160,23 +222,29 @@ Authorization: Bearer Token
 - `GET /oauth2/jwks` - JSON Web Key Set
 - `POST /api/auth/login` - Login personalizado (opcional)
 
-### BFF Web (HTTPS)
+### BFF Web
 - `GET /api/web/cuentas` - Lista completa de cuentas
 - `GET /api/web/transacciones` - Lista completa de transacciones
 - `GET /api/web/intereses` - Lista completa de intereses
 - `GET /api/web/cuentas-anuales` - Cuentas con datos anuales
 
-### BFF Mobile (HTTPS)
+### BFF Mobile
 - `GET /api/mobile/transacciones` - Transacciones filtradas para mobile
 - `GET /api/mobile/cuentas` - Cuentas resumidas para mobile
 
-### BFF ATM (HTTPS)
+### BFF ATM
 - `GET /api/atm/intereses` - Intereses para cajeros
 - `GET /api/atm/cuentas` - Cuentas básicas para cajeros
 
-### Eureka Server
-- `GET /` - Dashboard de servicios registrados
-- `GET /eureka/apps` - Lista de aplicaciones registradas
+### Banco XYZ Core Service
+- `GET /api/cuentas` - Servicio core de cuentas
+- `GET /api/transacciones` - Servicio core de transacciones  
+- `GET /api/intereses` - Servicio core de intereses
+
+### Dashboards y Monitoreo
+- **Eureka Server**: `http://localhost:8761` - Dashboard de servicios registrados
+- **Kafka UI**: `http://localhost:8090` ✨ *Nuevo* - Monitoreo de Kafka
+- **Config Server**: `http://localhost:8888/actuator/health` - Health check
 
 ### Config Server
 - `GET /banco-xyz/docker` - Configuración del servicio banco-xyz
@@ -195,18 +263,35 @@ environment:
 ### Configuración Centralizada
 - Repositorio Git: `./config-repo/`
 - Archivos de configuración por servicio:
-  - `banco-xyz.properties`
+  - `banco-xyz.properties` - Incluye configuración Kafka ✨
   - `auth-service.properties`
   - `bff-web.properties`
   - `bff-mobile.properties`
   - `bff-atm.properties`
+  - `config-server.properties`
+  - `eureka-server.properties`
 
-### SSL Configuration (BFF Services)
+### Configuración Apache Kafka ✨ *Nuevo*
 ```properties
-server.ssl.key-store=classpath:keystore.p12
-server.ssl.key-store-password=changeit
-server.ssl.keyStoreType=PKCS12
-server.ssl.keyAlias=tomcat
+# En banco-xyz.properties
+spring.kafka.bootstrap-servers=kafka:9092
+spring.kafka.consumer.bootstrap-servers=kafka:9092
+spring.kafka.producer.bootstrap-servers=kafka:9092
+```
+
+### Docker Compose Services ✨ *Actualizado*
+```yaml
+services:
+  zookeeper:         # Coordinación Kafka
+  kafka:             # Message Broker  
+  kafka-ui:          # Dashboard Kafka
+  config-server:     # Configuración centralizada
+  eureka-server:     # Service Discovery
+  banco-xyz:         # Core service + Kafka
+  auth-service:      # OAuth 2.0 Server
+  bff-web:          # BFF Web
+  bff-mobile:       # BFF Mobile  
+  bff-atm:          # BFF ATM
 ```
 
 ## 🐛 Problemas Comunes y Soluciones
@@ -223,36 +308,56 @@ server.ssl.keyAlias=tomcat
 **Problema:** Variables de environment no configuradas en Postman
 **Solución:** Crear environment en Postman o usar URLs directas
 
-### 4. Error SSL Certificate
-**Problema:** Certificados auto-firmados en BFF services
-**Solución:** Deshabilitar SSL verification en Postman settings
+### 4. Kafka Connection Issues ✨ *Nuevo*
+**Problema:** `Connection to node -1 could not be established`
+**Solución:** 
+- Verificar que Kafka y Zookeeper estén corriendo
+- Usar `kafka:9092` dentro de Docker network
+- Para acceso externo usar `localhost:29092`
 
-### 5. Servicios no registrados en Eureka
+### 5. Zookeeper Connection Timeout ✨ *Nuevo*
+**Problema:** Kafka no puede conectar con Zookeeper
+**Solución:** Esperar que Zookeeper esté completamente iniciado antes de Kafka
+
+### 6. Servicios no registrados en Eureka
 **Problema:** Servicios no aparecen en dashboard
 **Solución:** Verificar configuración de Eureka client y network Docker
+
+### 7. Kafka UI no muestra topics ✨ *Nuevo*
+**Problema:** Dashboard vacío o error de conexión
+**Solución:** Verificar variable `KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:9092`
 
 ## 📁 Estructura del Proyecto
 
 ```
 backend/
-├── docker-compose.yaml
-├── config-repo/           # Configuración centralizada
-│   ├── banco-xyz.properties
+├── docker-compose.yaml           # ✨ Actualizado con Kafka stack
+├── README.md                    # ✨ Documentación actualizada
+├── config-repo/                # Configuración centralizada
+│   ├── banco-xyz.properties    # ✨ + Configuración Kafka
 │   ├── auth-service.properties
 │   ├── bff-web.properties
 │   ├── bff-mobile.properties
-│   └── bff-atm.properties
-├── config-server/         # Spring Cloud Config Server
-├── eureka-server/         # Netflix Eureka Server
-├── auth-service/          # OAuth 2.0 Authorization Server
-├── banco-xyz/            # Core business service
-├── bff-web/              # Backend for Web Frontend
-├── bff-mobile/           # Backend for Mobile Frontend
-└── bff-atm/              # Backend for ATM Frontend
+│   ├── bff-atm.properties
+│   ├── config-server.properties
+│   └── eureka-server.properties
+├── config-server/              # Spring Cloud Config Server
+├── eureka-server/              # Netflix Eureka Server
+├── auth-service/               # OAuth 2.0 Authorization Server
+├── banco-xyz/                  # ✨ Core business service + Kafka
+│   ├── src/main/java/com/duoc/banco_xyz/
+│   │   ├── controller/         # REST Controllers
+│   │   ├── model/             # Entities y DTOs
+│   │   ├── service/           # Business Logic
+│   │   └── config/            # Configuración Kafka
+├── bff-web/                   # Backend for Web Frontend
+├── bff-mobile/                # Backend for Mobile Frontend
+└── bff-atm/                   # Backend for ATM Frontend
 ```
 
-## 🔄 Flujo de Autenticación OAuth 2.0
+## 🔄 Flujos de la Aplicación
 
+### Flujo de Autenticación OAuth 2.0
 1. **Cliente solicita token** → `POST /oauth2/token`
 2. **Auth Service valida credenciales** → Genera JWT
 3. **Cliente recibe access_token** → Bearer token
@@ -260,14 +365,39 @@ backend/
 5. **BFF valida token con JWK Set** → Procesa request
 6. **BFF proxy a Core Service** → Devuelve respuesta
 
+### Flujo de Mensajería con Kafka ✨ *Nuevo*
+1. **Banco XYZ procesa operación** → Genera evento de negocio
+2. **Producer Kafka** → Publica mensaje a topic
+3. **Kafka Broker** → Almacena y distribuye mensaje
+4. **Consumer Services** → Procesan eventos asíncronos
+5. **Kafka UI** → Monitoreo en tiempo real
+
 ## 📈 Escalabilidad y Beneficios
 
 - **🔄 Service Discovery:** Eureka permite escalado horizontal
 - **🔒 Seguridad Centralizada:** OAuth 2.0 con JWT
 - **📦 Configuración Externalizada:** Git-backed config server
 - **🎯 BFF Pattern:** APIs optimizadas por cliente
-- **🐳 Containerización:** Docker facilita deployment
+- **� Mensajería Asíncrona:** Apache Kafka para eventos ✨ *Nuevo*
+- **📊 Event Streaming:** Comunicación desacoplada entre servicios ✨ *Nuevo*
+- **🖥️ Monitoreo Visual:** Kafka UI para observabilidad ✨ *Nuevo*
+- **⚡ Alta Disponibilidad:** Kafka cluster con replicación ✨ *Nuevo*
+- **�🐳 Containerización:** Docker facilita deployment
 - **🔍 Observabilidad:** Health checks y métricas incluidas
+
+## 🎯 Casos de Uso de Kafka ✨ *Nuevo*
+
+### Event-Driven Architecture
+- **Transacciones Bancarias:** Notificaciones automáticas
+- **Auditoría:** Registro de eventos de negocio
+- **Analytics:** Procesamiento de datos en tiempo real
+- **Notificaciones:** Alertas y comunicaciones asíncronas
+
+### Topics Sugeridos
+- `banking.transactions.created`
+- `banking.accounts.updated`
+- `banking.auth.login-events`
+- `banking.system.health-checks`
 
 ## 🤝 Contribución
 
@@ -281,6 +411,34 @@ backend/
 
 Este proyecto está bajo la Licencia MIT - ver el archivo [LICENSE](LICENSE) para más detalles.
 
+## 📝 Changelog ✨ *Nuevo*
+
+### v2.0.0 - Apache Kafka Integration (Octubre 2025)
+- ✅ **Agregado**: Apache Kafka 7.4.0 para mensajería asíncrona
+- ✅ **Agregado**: Zookeeper para coordinación distribuida  
+- ✅ **Agregado**: Kafka UI (Puerto 8090) para monitoreo visual
+- ✅ **Agregado**: Spring Kafka integration en banco-xyz
+- ✅ **Mejorado**: Docker Compose con stack completo de Kafka
+- ✅ **Actualizado**: Configuración centralizada con propiedades Kafka
+- ✅ **Documentado**: Guías completas de Kafka y troubleshooting
+
+### v1.0.0 - Base Microservices Architecture
+- ✅ Arquitectura de microservicios con Spring Cloud
+- ✅ OAuth 2.0 Authorization Server
+- ✅ Backend for Frontend (BFF) pattern
+- ✅ Service Discovery con Eureka
+- ✅ Configuración centralizada con Config Server
+- ✅ Containerización completa con Docker
+
+## 🔮 Roadmap Futuro
+
+- 🔄 **Circuit Breaker** con Resilience4j
+- 📊 **Distributed Tracing** con Zipkin/Jaeger
+- 🏗️ **API Gateway** con Spring Cloud Gateway
+- 📈 **Metrics & Monitoring** con Prometheus + Grafana
+- 🗄️ **Database per Service** con PostgreSQL/MongoDB
+- 🔐 **Advanced Security** con mTLS y Service Mesh
+
 ---
 
-**Desarrollado con Spring Boot y Arquitectura de Microservicios**
+**Desarrollado con Spring Boot, Apache Kafka y Arquitectura de Microservicios** 🚀

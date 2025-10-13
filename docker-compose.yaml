@@ -1,4 +1,43 @@
 services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:latest
+    networks:
+      - microservices-network
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    networks:
+      - microservices-network
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    ports:
+      - "8090:8080"
+    networks:
+      - microservices-network
+    depends_on:
+      - kafka
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+
   config-server:
     build: ./config-server
     ports:
@@ -9,6 +48,11 @@ services:
       - SPRING_PROFILES_ACTIVE=docker
     volumes:
       - ./config-repo:/config-repo
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8888/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
   eureka-server:
     build: ./eureka-server
@@ -17,9 +61,15 @@ services:
     networks:
       - microservices-network
     depends_on:
-      - config-server
+      config-server:
+        condition: service_healthy
     environment:
       - SPRING_PROFILES_ACTIVE=docker
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
   banco-xyz:
     build: ./banco_xyz
@@ -28,9 +78,15 @@ services:
     networks:
       - microservices-network
     depends_on:
-      - eureka-server
+      eureka-server:
+        condition: service_healthy
     environment:
       - SPRING_PROFILES_ACTIVE=docker
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
   auth-service:
     build: ./auth-service
@@ -39,9 +95,15 @@ services:
     networks:
       - microservices-network
     depends_on:
-      - banco-xyz
+      banco-xyz:
+        condition: service_healthy
     environment:
       - SPRING_PROFILES_ACTIVE=docker
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
   bff-web:
     build: ./bff-web
@@ -50,9 +112,15 @@ services:
     networks:
       - microservices-network
     depends_on:
-      - auth-service
+      auth-service:
+        condition: service_healthy
     environment:
       - SPRING_PROFILES_ACTIVE=docker
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
   bff-mobile:
     build: ./bff-mobile
@@ -61,9 +129,15 @@ services:
     networks:
       - microservices-network
     depends_on:
-      - bff-web
+      auth-service:
+        condition: service_healthy
     environment:
       - SPRING_PROFILES_ACTIVE=docker
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
   bff-atm:
     build: ./bff-atm
@@ -72,9 +146,15 @@ services:
     networks:
       - microservices-network
     depends_on:
-      - bff-mobile
+      auth-service:
+        condition: service_healthy
     environment:
       - SPRING_PROFILES_ACTIVE=docker
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
 networks:
   microservices-network:
